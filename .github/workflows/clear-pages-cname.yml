@@ -1,0 +1,32 @@
+name: Clear Pages CNAME
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  pages: write
+  contents: read
+jobs:
+  clear:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Remove custom domain from Pages
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          echo "Before:"
+          gh api repos/${{ github.repository }}/pages || true
+          # PUT update without cname
+          gh api -X PUT repos/${{ github.repository }}/pages \
+            -f cname= \
+            -f 'source[branch]=main' \
+            -f 'source[path]=/' || true
+          # Also try deleting and recreating
+          gh api -X DELETE repos/${{ github.repository }}/pages || true
+          sleep 2
+          gh api -X POST repos/${{ github.repository }}/pages \
+            -f 'source[branch]=main' \
+            -f 'source[path]=/' || true
+          echo "After:"
+          gh api repos/${{ github.repository }}/pages || true
